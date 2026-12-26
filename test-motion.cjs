@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync('../website/assets/main.js','utf8');
+let preference='off',reduced=false,events={},mediaEvents={},classes=new Set();
+const control=()=>({events:{},attrs:{},dataset:{pause:'Turn off animation',resume:'Turn on animation',reduced:'Reduced motion'},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this.events[k]=fn}});
+const a=control(),b=control();
+const document={querySelector:()=>null,querySelectorAll:()=>[a,b],documentElement:{classList:{toggle(k,v){v?classes.add(k):classes.delete(k)},add(k){classes.add(k)},remove(k){classes.delete(k)}},offsetWidth:100}};
+const media={get matches(){return reduced},addEventListener(k,fn){mediaEvents[k]=fn}};
+const window={matchMedia:()=>media,addEventListener(k,fn){events[k]=fn}};
+const localStorage={getItem(){return preference},setItem(k,v){assert.equal(k,'mm-motion');preference=v}};
+vm.runInNewContext(source,{document,window,localStorage,Array,String});
+assert(classes.has('no-motion'));assert.equal(a.textContent,'Turn on animation');assert.equal(b.attrs['aria-pressed'],'true');
+a.events.click();assert.equal(preference,'on');assert(!classes.has('no-motion'));assert.equal(b.textContent,'Turn off animation');
+b.events.click();assert(classes.has('no-motion'));assert.equal(preference,'off');
+preference='on';events.storage({key:'mm-motion'});assert(!classes.has('no-motion'));
+reduced=true;mediaEvents.change();assert(classes.has('no-motion'));assert(a.disabled);assert.equal(a.textContent,'Reduced motion');
+reduced=false;mediaEvents.change();assert(!classes.has('no-motion'));assert(!a.disabled);
+events.pageshow({persisted:true});assert(!classes.has('restart-bloom'));assert(!classes.has('no-motion'));
+console.log('PASS: saved motion preference, synced controls, OS reduced-motion, cross-tab preference, restored-page bloom');

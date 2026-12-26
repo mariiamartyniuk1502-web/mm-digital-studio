@@ -1,0 +1,11 @@
+name = "mm-digital-studio-reviews"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://YOUR-DOMAIN, http://localhost:8000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mm-studio-reviews"
+database_id = "REPLACE_WITH_D1_ID"

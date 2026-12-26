@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const el=()=>({textContent:'',value:0,hidden:true,children:[],append(...v){this.children.push(...v)},replaceChildren(){this.children=[]},focus(){this.focused=true},events:{},addEventListener(k,f){this.events[k]=f}});
+const fields=[{dataset:{briefLabel:'Name'},value:'Mariia'},{dataset:{briefLabel:'Goals'},value:'More relevant clients'},{dataset:{briefLabel:'Other'},value:' '}];
+const brief={dataset:{kind:'New client brief',wa:'https://wa.me/test',mail:'mailto:test@example.com'},events:{},addEventListener(k,f){this.events[k]=f},querySelectorAll(){return fields}};
+let options=['yes','partial','no','yes','yes','no'];
+const qs=options.map((v,i)=>({dataset:{service:'Service '+i,advice:'Advice '+i,link:'/service'+i+'/'},querySelector(){return options[i]?{value:options[i]}:null}}));
+const results={};for(const sel of ['[data-result]','[data-recommendations]','[data-result-title]','[data-result-score]','[data-progress]','[data-summary]'])results[sel]=el();
+const share=[el(),el()];share[0].dataset={share:'wa'};share[1].dataset={share:'email'};
+const quiz={dataset:{wa:'https://wa.me/test',mail:'mailto:test@example.com'},events:{},addEventListener(k,f){this.events[k]=f},querySelector(s){return results[s]},querySelectorAll(s){return s==='[data-question]'?qs:share}};
+const window={location:{href:''}},document={documentElement:{lang:'en-GB'},querySelectorAll(s){return s==='[data-brief]'?[brief]:s==='[data-business-check]'?[quiz]:[]},createElement(){return el()}};
+vm.runInNewContext(fs.readFileSync('../website/assets/conversion.js','utf8'),{window,document,encodeURIComponent});
+brief.events.submit({preventDefault(){},submitter:{value:'email'}});
+let draft=new URL(window.location.href);assert.equal(draft.searchParams.get('subject'),'New client brief');assert(draft.searchParams.get('body').includes('More relevant clients'));assert(!draft.searchParams.get('body').includes('Other'));
+quiz.events.submit({preventDefault(){}});
+assert.equal(results['[data-result-score]'].textContent,'58% · 3.5/6');assert.equal(results['[data-progress]'].value,58);assert.equal(results['[data-recommendations]'].children.length,3);assert.equal(results['[data-result]'].hidden,false);
+share[0].events.click();draft=new URL(window.location.href);assert(draft.searchParams.get('text').includes('58%'));assert(draft.searchParams.get('text').includes('Service 1, Service 2, Service 5'));
+options=['yes','yes','yes','yes','yes','yes'];quiz.events.change();assert.equal(results['[data-result]'].hidden,true);quiz.events.submit({preventDefault(){}});assert.equal(results['[data-progress]'].value,100);assert.equal(results['[data-result]'].hidden,false);
+console.log('PASS: client brief drafts, self-assessment score, recommendations, sharing, stale-result reset');

@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const options=[{value:'Essential',dataset:{service:'Social Media'},selectedOptions:[{dataset:{price:'200',monthly:'1'}}]},{value:'Business Website',dataset:{service:'Website'},selectedOptions:[{dataset:{price:'408',monthly:'0'}}]}];
+const once={textContent:''},month={textContent:''},buttons=[{},{}],events={};
+const form={dataset:{wa:'https://wa.me/test',mail:'mailto:test@example.com'},querySelectorAll(s){return s==='[data-package]'?options:buttons},querySelector(s){return s==='[data-once]'?once:month},addEventListener(k,f){events[k]=f}};
+const document={documentElement:{lang:'en'},querySelectorAll(s){return s==='[data-calculator]'?[form]:[]},querySelector(){return null}};
+const window={MM_CONFIG:{},location:{href:''}};
+vm.runInNewContext(fs.readFileSync('../website/assets/growth.js','utf8'),{document,window,Intl});
+assert.equal(once.textContent,'£408.00');assert.equal(month.textContent,'£200.00');
+events.submit({preventDefault(){},submitter:{value:'email'}});
+const draft=new URL(window.location.href);const body=draft.searchParams.get('body');
+assert(body.includes('One-off: £408.00')&&body.includes('Monthly: £200.00')&&body.includes('working with MM Digital Studio'));
+options.forEach(x=>x.value='');events.change();assert(buttons.every(b=>b.disabled));assert.equal(once.textContent,'£0.00');
+console.log('PASS: package totals, prepared enquiry email and disabled empty selection');

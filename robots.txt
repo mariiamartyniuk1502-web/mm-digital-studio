@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mm-digital-studio-mariia.kuchinska43.chatgpt.site/sitemap.xml

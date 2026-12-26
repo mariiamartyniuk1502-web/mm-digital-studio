@@ -1,0 +1,23 @@
+// Local integration test of Worker request handling using real in-memory SQLite.
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const src=readFileSync(new URL('./worker.js',import.meta.url),'utf8');
+const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+const wrap=(sql,args=[])=>({bind:(...a)=>wrap(sql,a),first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)});
+const env={DB:{prepare:sql=>wrap(sql)},ALLOWED_ORIGINS:'https://studio.example',RATE_SALT:'test-only-salt'};
+const call=(method,body,origin='https://studio.example')=>worker.fetch(new Request('https://api.example/reviews',{method,headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}),env);
+const valid={name:'Test name',service:'Website',rating:'5',review:'This is a test review only.',consent:true,website:''};
+assert.equal((await call('POST',valid)).status,201);
+assert.equal(db.prepare('SELECT COUNT(*) n FROM reviews').get().n,1);
+assert.deepEqual(await (await call('GET')).json(),[]);
+assert.equal((await call('POST',{...valid,consent:false})).status,400);
+assert.equal((await call('POST',valid,'https://bad.example')).status,403);
+assert.equal((await call('POST',{...valid,website:'spam'})).status,400);
+db.exec('UPDATE reviews SET approved=1');
+const published=await (await call('GET')).json();assert.equal(published.length,1);assert.equal(published[0].rating,5);
+for(let i=0;i<4;i++)assert.equal((await call('POST',valid)).status,201);
+assert.equal((await call('POST',valid)).status,429);
+assert.equal((await call('OPTIONS')).status,204);
+console.log('PASS: persisted SQL review, moderation, visibility, validation, CORS and rate limiting.');
