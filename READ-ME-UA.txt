@@ -28,7 +28,7 @@ reviews-backend/SETUP-UA.md — покрокове підключення Cloudf
 SEO ТА АНАЛІТИКА
 94 сторінки мають title, description, H1, canonical, hreflang, JSON-LD, Open Graph,
 robots.txt, sitemap.xml, alt-тексти та локальну географію.
-Наразі ORIGIN — https://mm-digital-studio-mariia.kuchinska43.chatgpt.site
+Наразі ORIGIN — https://mmdigitalstudio.co.uk
 Після вибору остаточного домену заміни ORIGIN у build.py та перебудуй сайт.
 Google Search Console: додай і підтвердь свій домен у власному акаунті, подай sitemap.xml.
 GA4: створи власну властивість, внеси Measurement ID у website/assets/config.js.

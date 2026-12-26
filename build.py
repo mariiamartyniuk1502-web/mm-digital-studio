@@ -1,7 +1,7 @@
 from pathlib import Path
 import json, html, urllib.parse, datetime
 from xml.sax.saxutils import escape
-D=Path('dist'); ORIGIN='https://mm-digital-studio-mariia.kuchinska43.chatgpt.site'
+D=Path('dist'); ORIGIN='https://mmdigitalstudio.co.uk'
 services=json.loads(Path('services.json').read_text()); PHONE='447354409385'; EMAIL='mariiamartyniuk1502@gmail.com'
 urls=[]
 def esc(s):return html.escape(str(s),quote=True)
